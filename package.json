@@ -15,6 +15,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "cli": "tsc",
     "prepublishOnly": "npm run build",
     "lint": "eslint .",
     "find-unused": "node dist/bin/cli.js",
