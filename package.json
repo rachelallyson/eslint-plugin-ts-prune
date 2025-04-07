@@ -20,7 +20,7 @@
     "find-unused": "node dist/bin/cli.js",
     "test": "echo \"No tests yet\" && exit 0",
     "postversion": "git push && git push --tags",
-    "update": "git add .; git commit; npm version major"
+    "update": "git add .; git commit; npm version patch"
   },
   "keywords": [
     "eslint",
