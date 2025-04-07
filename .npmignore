@@ -1,0 +1,32 @@
+# Source
+src/
+
+# Tests
+test/
+__tests__/
+*.test.ts
+*.spec.ts
+
+# Build tools
+tsconfig.json
+.eslintrc*
+.prettier*
+.github/
+.vscode/
+
+# Development files
+node_modules/
+.git/
+.gitignore
+.npmrc
+.npm/
+.DS_Store
+
+# Misc
+coverage/
+.nyc_output/
+tmp/
+temp/
+docs/
+examples/
+*.log

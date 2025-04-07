@@ -1,0 +1,35 @@
+{
+  "extends": [
+    "eslint:recommended",
+    "plugin:ts-prune/recommended"
+  ],
+  "plugins": [
+    "ts-prune"
+  ],
+  "rules": {
+    "ts-prune/unused-exports": [
+      "warn",
+      {
+        "ignorePatterns": [
+          "**/*.test.ts",
+          "**/*.stories.tsx"
+        ],
+        "tsConfigPath": "./tsconfig.json"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "*.ts",
+        "*.tsx"
+      ],
+      "parser": "@typescript-eslint/parser",
+      "parserOptions": {
+        "ecmaVersion": 2020,
+        "sourceType": "module",
+        "project": "./tsconfig.json"
+      }
+    }
+  ]
+}
