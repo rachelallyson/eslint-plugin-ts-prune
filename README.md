@@ -8,6 +8,7 @@ ESLint plugin to detect unused TypeScript exports using ts-prune.
 - Integrates with ESLint to report unused exports as warnings or errors
 - Provides a CLI tool with formatted output for easy identification of unused code
 - Configurable to ignore specific patterns or files
+- Performance optimized - runs ts-prune only once per ESLint session
 
 ## Installation
 
@@ -221,6 +222,29 @@ This plugin leverages `ts-prune`, which uses TypeScript's compiler API for more 
 2. It parses the output to identify unused exports in the current file
 3. It matches the exports in the AST to properly report errors on the exact node
 4. If the exact node can't be found, it falls back to line-based reporting
+
+## Performance
+
+As of version 1.1.0, this plugin has been significantly optimized for performance:
+
+1. **Single Execution**: The plugin now runs ts-prune only once per ESLint session instead of for each file
+2. **Enhanced Caching**: Results are cached for the entire linting session
+3. **Reduced Logging**: Debug logs are only shown when explicitly enabled
+4. **Lower Resource Usage**: Dramatically reduced process spawning and I/O operations
+
+These optimizations make the plugin much faster and more resource-efficient, especially in larger projects where the previous implementation could cause performance issues.
+
+### Debug Logging
+
+If you need to see detailed logs for troubleshooting, you can enable debug mode by setting the environment variable:
+
+```bash
+# Enable debug logging
+TS_PRUNE_DEBUG=true eslint .
+
+# Or for the CLI tool
+TS_PRUNE_DEBUG=true npx ts-prune-lint
+```
 
 ## License
 

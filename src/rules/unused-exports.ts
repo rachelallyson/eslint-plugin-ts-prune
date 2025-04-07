@@ -83,7 +83,8 @@ const rule: Rule.RuleModule = {
       }
     }
 
-    // Always load ts-prune results freshly
+    // Load ts-prune results once - with our improved caching,
+    // subsequent calls will use the cached data
     loadTsPruneResults(tsConfigPath, { disableInternalScanner: options.disableInternalScanner });
 
     return {
@@ -122,14 +123,14 @@ const rule: Rule.RuleModule = {
 
           // Get unused exports from ts-prune
           const unusedExports = getUnusedExportsForFile(relativeFilePath);
-          log(`Found ${unusedExports.length} unused exports for file: ${relativeFilePath}`);
+          if (DEBUG) log(`Found ${unusedExports.length} unused exports for file: ${relativeFilePath}`);
 
           // If running inside VSCode and ts-prune didn't find anything,
           // use our AST-based export detection as a fallback
           if (unusedExports.length === 0 && process.env.VSCODE_PID) {
-            log('Using AST-based fallback detection for VSCode');
+            if (DEBUG) log('Using AST-based fallback detection for VSCode');
             const exports = getExports(node);
-            log(`Found ${exports.length} exports via AST`);
+            if (DEBUG) log(`Found ${exports.length} exports via AST`);
 
             // For VSCode integration, treat all exports as unused
             // This is a workaround for the case where ts-prune fails to detect correctly in IDEs

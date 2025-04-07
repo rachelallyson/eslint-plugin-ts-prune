@@ -7,6 +7,11 @@ import path from 'path';
 
 console.log(chalk.bold('\n📊 Checking for unused exports with eslint-plugin-ts-prune...\n'));
 
+// Only show verbose debug logs if explicitly requested
+if (!process.env.TS_PRUNE_DEBUG) {
+  process.env.TS_PRUNE_DEBUG = 'false';
+}
+
 // Find ESLint binary
 let eslintBin = 'eslint';
 const possiblePaths = [
@@ -38,7 +43,8 @@ const eslintProcess = spawnSync(
   ],
   {
     encoding: 'utf8',
-    shell: true
+    shell: true,
+    env: { ...process.env } // Ensure environment variables are passed
   }
 );
 
