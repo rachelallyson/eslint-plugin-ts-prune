@@ -1,7 +1,7 @@
 import { Rule } from 'eslint';
 import path from 'path';
 import fs from 'fs';
-import { loadTsPruneResults, getUnusedExportsForFile, isEntryPoint } from '../utils.js';
+import { loadTsPruneResults, getUnusedExportsForFile, isEntryPoint, shouldIgnoreExport } from '../utils.js';
 
 interface RuleOptions {
   ignorePatterns?: string[];
@@ -111,11 +111,6 @@ const rule: Rule.RuleModule = {
             return;
           }
 
-          // Skip entry points
-          if (isEntryPoint(relativeFilePath)) {
-            return;
-          }
-
           // Check if the file exports anything
           if (!hasExports(node)) {
             return;
@@ -135,6 +130,11 @@ const rule: Rule.RuleModule = {
             // For VSCode integration, treat all exports as unused
             // This is a workaround for the case where ts-prune fails to detect correctly in IDEs
             for (const exp of exports) {
+              // Skip default exports for Next.js specific files and entry points
+              if (shouldIgnoreExport(relativeFilePath, exp.name)) {
+                continue;
+              }
+
               context.report({
                 node: exp.node,
                 message: `Potentially unused export: '${exp.name}' (detected by AST fallback)`
@@ -145,6 +145,11 @@ const rule: Rule.RuleModule = {
             for (const exp of unusedExports) {
               // Skip exports marked with "used in module" if configured to ignore them
               if (options.ignoreUsedInModule === true && exp.usage === "used in module") {
+                continue;
+              }
+
+              // Skip default exports for Next.js specific files
+              if (shouldIgnoreExport(relativeFilePath, exp.name)) {
                 continue;
               }
 

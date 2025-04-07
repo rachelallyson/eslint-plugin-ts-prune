@@ -173,12 +173,64 @@ export function isEntryPoint(filePath: string): boolean {
   // Common entry point patterns
   const entryPointPatterns = [
     /index\.(ts|tsx)$/,        // Index files
-    /^pages\/.*\.(ts|tsx)$/,   // Next.js pages
-    /^app\/.*\.(ts|tsx)$/,     // Next.js app router
     /^src\/index\.(ts|tsx)$/   // Common library entry point
   ];
 
-  return entryPointPatterns.some(pattern => pattern.test(filePath));
+  // Next.js specific patterns that should have their default exports ignored
+  const nextJsSpecificFiles = [
+    /page\.(ts|tsx)$/,         // Next.js page component
+    /layout\.(ts|tsx)$/,       // Next.js layout component
+    /route\.(ts|tsx)$/,        // Next.js route handlers
+    /middleware\.(ts|tsx)$/,   // Next.js middleware
+    /loading\.(ts|tsx)$/,      // Next.js loading state
+    /error\.(ts|tsx)$/,        // Next.js error boundary
+    /not-found\.(ts|tsx)$/,    // Next.js 404 page
+    /next\.config\.(js|ts)$/,  // Next.js configuration
+    /next-env\.d\.ts$/         // Next.js type definitions
+  ];
+
+  // Check if this is a common entry point pattern
+  const isCommonEntryPoint = entryPointPatterns.some(pattern => pattern.test(filePath));
+
+  // Check if this is a Next.js specific file
+  const isNextJsSpecificFile = nextJsSpecificFiles.some(pattern => pattern.test(filePath));
+
+  return isCommonEntryPoint || isNextJsSpecificFile;
+}
+
+// Check if a specific export from a file should be ignored
+export function shouldIgnoreExport(filePath: string, exportName: string): boolean {
+  // Only ignore default exports for conventional entry points
+  if (exportName !== 'default') {
+    return false;
+  }
+
+  // Common entry point patterns
+  const entryPointPatterns = [
+    /index\.(ts|tsx)$/,        // Index files
+    /^src\/index\.(ts|tsx)$/   // Common library entry point
+  ];
+
+  // Next.js specific patterns that should have their default exports ignored
+  const nextJsSpecificFiles = [
+    /page\.(ts|tsx)$/,         // Next.js page component
+    /layout\.(ts|tsx)$/,       // Next.js layout component
+    /route\.(ts|tsx)$/,        // Next.js route handlers
+    /middleware\.(ts|tsx)$/,   // Next.js middleware
+    /loading\.(ts|tsx)$/,      // Next.js loading state
+    /error\.(ts|tsx)$/,        // Next.js error boundary
+    /not-found\.(ts|tsx)$/,    // Next.js 404 page
+    /next\.config\.(js|ts)$/,  // Next.js configuration
+  ];
+
+  // Check if this is a common entry point pattern
+  const isCommonEntryPoint = entryPointPatterns.some(pattern => pattern.test(filePath));
+
+  // Check if this is a Next.js specific file
+  const isNextJsSpecificFile = nextJsSpecificFiles.some(pattern => pattern.test(filePath));
+
+  // Only default exports from entry points or Next.js files are ignored
+  return isCommonEntryPoint || isNextJsSpecificFile;
 }
 
 export const PI = 3.14159;
