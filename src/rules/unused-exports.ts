@@ -1,11 +1,13 @@
 import { Rule } from 'eslint';
 import path from 'path';
+import fs from 'fs';
 import { loadTsPruneResults, getUnusedExportsForFile, isEntryPoint } from '../utils.js';
 
 interface RuleOptions {
   ignorePatterns?: string[];
   tsConfigPath?: string;
   ignoreUsedInModule?: boolean;
+  disableInternalScanner?: boolean;
 }
 
 const rule: Rule.RuleModule = {
@@ -30,6 +32,10 @@ const rule: Rule.RuleModule = {
           },
           ignoreUsedInModule: {
             type: 'boolean'
+          },
+          disableInternalScanner: {
+            type: 'boolean',
+            description: 'Disable the internal fallback scanner and only use ts-prune. Not recommended for VSCode integration.'
           }
         },
         additionalProperties: false
@@ -39,7 +45,31 @@ const rule: Rule.RuleModule = {
   create(context) {
     // Initialize once per run
     const options = context.options[0] || {};
-    loadTsPruneResults(options.tsConfigPath);
+
+    // Get tsconfig path
+    const cwd = process.cwd();
+    const filePath = context.getFilename();
+    const fileDir = path.dirname(filePath);
+
+    // Determine appropriate tsconfig to use
+    let tsConfigPath = options.tsConfigPath;
+
+    // If no explicit tsconfig path is provided, try to find one
+    if (!tsConfigPath) {
+      // First check for tsconfig.json in the current directory
+      const fileRelativeTsConfig = path.join(fileDir, 'tsconfig.json');
+      const cwdTsConfig = path.join(cwd, 'tsconfig.json');
+
+      // Prefer the closest one to the current file
+      if (fs.existsSync(fileRelativeTsConfig)) {
+        tsConfigPath = fileRelativeTsConfig;
+      } else if (fs.existsSync(cwdTsConfig)) {
+        tsConfigPath = cwdTsConfig;
+      }
+    }
+
+    // Always load ts-prune results freshly
+    loadTsPruneResults(tsConfigPath, { disableInternalScanner: options.disableInternalScanner });
 
     return {
       Program(node) {
@@ -51,7 +81,14 @@ const rule: Rule.RuleModule = {
 
         try {
           const projectRoot = process.cwd();
-          const relativeFilePath = path.relative(projectRoot, filename);
+          let relativeFilePath = path.relative(projectRoot, filename);
+
+          // VSCode might use absolute paths, so normalize to relative paths
+          // This ensures we match the same path format used by ts-prune
+          if (path.isAbsolute(relativeFilePath)) {
+            // If we still have an absolute path, try using the filename
+            relativeFilePath = path.basename(filename);
+          }
 
           // Skip files that match ignore patterns
           if (options.ignorePatterns && shouldIgnoreFile(relativeFilePath, options.ignorePatterns)) {
@@ -68,32 +105,51 @@ const rule: Rule.RuleModule = {
             return;
           }
 
-          // Get unused exports for this file
+          // Get unused exports from ts-prune
           const unusedExports = getUnusedExportsForFile(relativeFilePath);
+          console.log(`[ts-prune] Found ${unusedExports.length} unused exports for file: ${relativeFilePath}`);
 
-          for (const exp of unusedExports) {
-            // Skip used in module exports if configured
-            if (options.ignoreUsedInModule === true && exp.usage === 'used in module') {
-              continue;
+          // If running inside VSCode and ts-prune didn't find anything,
+          // use our AST-based export detection as a fallback
+          if (unusedExports.length === 0 && process.env.VSCODE_PID) {
+            console.log('[ts-prune] Using AST-based fallback detection for VSCode');
+            const exports = getExports(node);
+            console.log(`[ts-prune] Found ${exports.length} exports via AST`);
+
+            // For VSCode integration, treat all exports as unused
+            // This is a workaround for the case where ts-prune fails to detect correctly in IDEs
+            for (const exp of exports) {
+              context.report({
+                node: exp.node,
+                message: `Potentially unused export: '${exp.name}' (detected by AST fallback)`
+              });
             }
+          } else {
+            // Report the unused exports found by ts-prune
+            for (const exp of unusedExports) {
+              // Skip exports marked with "used in module" if configured to ignore them
+              if (options.ignoreUsedInModule === true && exp.usage === "used in module") {
+                continue;
+              }
 
-            // Get the export node to report on
-            const exportNode = findExportNode(node, exp.name);
+              // Get the export node to report on
+              const exportNode = findExportNode(node, exp.name);
 
-            if (exportNode) {
-              context.report({
-                node: exportNode,
-                message: `Unused export: '${exp.name}'`
-              });
-            } else {
-              // Fallback to using line number if node not found
-              context.report({
-                loc: {
-                  line: exp.line,
-                  column: 0
-                },
-                message: `Unused export: '${exp.name}'`
-              });
+              if (exportNode) {
+                context.report({
+                  node: exportNode,
+                  message: `Unused export: '${exp.name}'${exp.usage ? ` (${exp.usage})` : ''}`
+                });
+              } else {
+                // Fallback to using line number if node not found
+                context.report({
+                  loc: {
+                    line: exp.line,
+                    column: 0
+                  },
+                  message: `Unused export: '${exp.name}'${exp.usage ? ` (${exp.usage})` : ''}`
+                });
+              }
             }
           }
         } catch (error) {

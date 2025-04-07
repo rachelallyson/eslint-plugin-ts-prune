@@ -1,0 +1,21 @@
+src/dynamicExports.ts:2 - namedFunction
+src/dynamicExports.ts:7 - var1
+src/dynamicExports.ts:7 - var2
+src/dynamicExports.ts:10 - ExportedClass
+src/dynamicExports.ts:27 - exportedVar1
+src/dynamicExports.ts:28 - exportedVar2
+src/dynamicExports.ts:29 - exportedFunction
+src/dynamicExports.ts:33 - anotherName
+src/index.ts:13 - main
+src/reExports.ts:7 - internallyUsedFunction (used in module)
+src/reExports.ts:12 - wrapper
+src/reExports.ts:4 - RenamedType
+src/reExports.ts:17 - config (used in module)
+src/usedExports.tsx:2 - usedFunction
+src/usedExports.tsx:7 - unusedFunction
+src/usedExports.tsx:28 - default
+src/usedExports.tsx:12 - UsedClass
+src/usedExports.tsx:25 - UNUSED_CONSTANT
+types/types.ts:14 - UnusedInterface
+types/types.ts:20 - UnusedEnum
+types/types.ts:26 - API

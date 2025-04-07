@@ -5,7 +5,7 @@ import tsPrunePlugin from 'eslint-plugin-ts-prune';
 export default [
   {
     // Global configuration
-    ignores: ['node_modules/**'],
+    ignores: ['node_modules/**', 'eslint.config.js'],
     languageOptions: {
       parser: tsParser,
       parserOptions: {
@@ -20,8 +20,8 @@ export default [
     }
   },
   {
-    // TypeScript files
-    files: ['**/*.ts'],
+    // Apply to all TypeScript/JavaScript files
+    files: ['**/*.ts', '**/*.tsx'],
     plugins: {
       '@typescript-eslint': tsEslint,
       'ts-prune': tsPrunePlugin
@@ -33,9 +33,9 @@ export default [
     },
     rules: {
       // ts-prune rules
-      'ts-prune/unused-exports': ['warn', {
+      'ts-prune/unused-exports': ['error', {
         ignorePatterns: ['**/types/**'],
-        ignoreUsedInModule: false
+        ignoreUsedInModule: true
       }],
 
       // Explicitly set rules instead of using recommended preset

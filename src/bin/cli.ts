@@ -2,21 +2,45 @@
 
 import { spawnSync } from 'child_process';
 import chalk from 'chalk';
+import fs from 'fs';
+import path from 'path';
 
 console.log(chalk.bold('\n📊 Checking for unused exports with eslint-plugin-ts-prune...\n'));
 
+// Find ESLint binary
+let eslintBin = 'eslint';
+const possiblePaths = [
+  path.resolve(process.cwd(), './node_modules/.bin/eslint'),
+  path.resolve(process.cwd(), '../node_modules/.bin/eslint')
+];
+
+const eslintPath = possiblePaths.find(p => fs.existsSync(p));
+if (eslintPath) {
+  eslintBin = eslintPath;
+}
+
 // Run ESLint command
-const eslintProcess = spawnSync('npx', [
-  'eslint',
-  '.',
-  '--ext', '.ts,.tsx',
-  '--quiet',
-  '--rule', 'ts-prune/unused-exports:error',
-  '--format', 'json'
-], {
-  encoding: 'utf8',
-  shell: true
-});
+const eslintProcess = spawnSync(
+  eslintBin.includes(path.sep) ? eslintBin : 'npx',
+  eslintBin.includes(path.sep) ? [
+    '.',
+    '--ext', '.ts,.tsx',
+    '--quiet',
+    '--rule', 'ts-prune/unused-exports:error',
+    '--format', 'json'
+  ] : [
+    'eslint',
+    '.',
+    '--ext', '.ts,.tsx',
+    '--quiet',
+    '--rule', 'ts-prune/unused-exports:error',
+    '--format', 'json'
+  ],
+  {
+    encoding: 'utf8',
+    shell: true
+  }
+);
 
 if (eslintProcess.error) {
   console.error(chalk.red(`Error running ESLint: ${eslintProcess.error.message}`));

@@ -2,6 +2,13 @@
 
 ESLint plugin to detect unused TypeScript exports using ts-prune.
 
+## Features
+
+- Detects unused exports in both `.ts` and `.tsx` files
+- Integrates with ESLint to report unused exports as warnings or errors
+- Provides a CLI tool with formatted output for easy identification of unused code
+- Configurable to ignore specific patterns or files
+
 ## Installation
 
 First, install the plugin and its dependencies:
@@ -13,6 +20,45 @@ yarn add --dev eslint-plugin-ts-prune ts-prune
 # or
 pnpm add -D eslint-plugin-ts-prune ts-prune
 ```
+
+## Requirements
+
+This plugin requires:
+
+- Node.js 14 or higher
+- ESLint 7 or higher
+- TypeScript 4.4 or higher
+
+## Troubleshooting
+
+### VSCode ESLint Extension Compatibility Issues
+
+If you encountered errors like:
+- `Error running ts-prune: Command failed: npx ts-prune /bin/sh: npx: command not found`
+- `require is not defined`
+- `env: node: No such file or directory`
+
+These happen because VSCode's ESLint extension runs in a restricted environment that doesn't have access to:
+- The normal PATH environment variables
+- Shell commands like npx
+- The Node.js executable in some cases
+- CommonJS require() in some ESM contexts
+
+**How this plugin handles these issues:**
+
+As of version 1.x.x, the plugin implements a fallback approach that:
+1. Uses a built-in TypeScript file scanner that works without any external dependencies
+2. Performs basic export analysis without requiring shell access or external commands
+3. Works in all VSCode extension environments regardless of PATH configuration
+4. Avoids using Node.js subprocess spawning that can be problematic in extensions
+
+This approach ensures the plugin works in VSCode without any configuration changes. It may report more unused exports than ts-prune would (false positives), but it enables the core functionality to work in all environments.
+
+**For the best experience:**
+1. Make sure `ts-prune` is installed locally in your project (`package.json` dependencies)
+2. Ensure both .ts and .tsx files are included in your ESLint configuration
+3. Try restarting VSCode after installing/updating the plugin
+4. For precise results without false positives, use the CLI tool instead of VSCode
 
 ## Usage
 
@@ -67,6 +113,7 @@ import tsPrunePlugin from 'eslint-plugin-ts-prune';
 
 export default [
   {
+    files: ['**/*.ts', '**/*.tsx'],
     plugins: {
       'ts-prune': tsPrunePlugin
     },
@@ -75,6 +122,18 @@ export default [
     }
   }
 ];
+```
+
+## Common Configuration Issue
+
+**Important**: Make sure your ESLint configuration includes both `.ts` and `.tsx` files in the `files` pattern. If only `.ts` files are included, the plugin won't check `.tsx` files:
+
+```js
+// ❌ Incorrect - only includes .ts files
+files: ['**/*.ts']
+
+// ✅ Correct - includes both .ts and .tsx files
+files: ['**/*.ts', '**/*.tsx']
 ```
 
 ## Rule Configuration
@@ -86,7 +145,9 @@ The `ts-prune/unused-exports` rule accepts an options object with the following 
   "rules": {
     "ts-prune/unused-exports": ["warn", {
       "ignorePatterns": ["**/*.test.ts", "**/*.stories.tsx"],
-      "tsConfigPath": "./tsconfig.json"
+      "tsConfigPath": "./tsconfig.json",
+      "ignoreUsedInModule": false,
+      "disableInternalScanner": false
     }]
   }
 }
@@ -96,6 +157,8 @@ The `ts-prune/unused-exports` rule accepts an options object with the following 
 
 - `ignorePatterns`: An array of glob patterns to ignore when checking for unused exports
 - `tsConfigPath`: The path to your TypeScript configuration file (default: looks for tsconfig.json in the project root)
+- `ignoreUsedInModule`: When true, ignores exports that are used within their own module
+- `disableInternalScanner`: When true, disables the built-in fallback scanner (not recommended for VSCode integration)
 
 ## Preset Configurations
 

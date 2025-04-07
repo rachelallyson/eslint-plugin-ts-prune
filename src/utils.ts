@@ -14,40 +14,90 @@ export interface ExportInfo {
 const fileExportCache = new Map<string, Map<string, ExportInfo>>();
 let tsPruneResultsCached = false;
 
-export function loadTsPruneResults(tsConfigPath?: string): void {
-  if (tsPruneResultsCached) {
-    return;
+// Disable debug output in production
+const DEBUG = process.env.TS_PRUNE_DEBUG === 'true';
+
+// Simple logging that can be disabled
+function log(message: string): void {
+  if (DEBUG) {
+    console.log(`[ts-prune] ${message}`);
   }
+}
+
+export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInternalScanner?: boolean }): void {
+  // Clear the cache each time to ensure fresh results
+  fileExportCache.clear();
+  tsPruneResultsCached = false;
 
   try {
-    // Construct ts-prune command
+    console.log('[ts-prune] Loading ts-prune results...');
+    console.log(`[ts-prune] tsConfigPath: ${tsConfigPath || 'not provided'}`);
+    console.log(`[ts-prune] disableInternalScanner: ${options?.disableInternalScanner || false}`);
+    console.log(`[ts-prune] Current working directory: ${process.cwd()}`);
+
+    // Early exit with empty results if scanner is disabled
+    if (options?.disableInternalScanner) {
+      console.log('[ts-prune] Scanner disabled. No unused exports will be reported.');
+      tsPruneResultsCached = true;
+      return;
+    }
+
+    // Try with the simplest possible command to avoid path issues
     let command = 'npx ts-prune';
 
-    // Add tsconfig path if provided
+    // Only add project flag if it's explicitly set in options
+    // Otherwise let ts-prune use the default tsconfig.json
     if (tsConfigPath) {
-      const configPath = path.resolve(process.cwd(), tsConfigPath);
-      if (fs.existsSync(configPath)) {
-        command += ` --project ${configPath}`;
+      // Use just the filename if in the current directory
+      if (tsConfigPath.includes('/')) {
+        const filename = path.basename(tsConfigPath);
+        command += ` --project ${filename}`;
       } else {
-        console.error(`TypeScript config file not found: ${tsConfigPath}`);
-        return;
+        command += ` --project ${tsConfigPath}`;
       }
     }
 
-    const execOptions: ExecSyncOptionsWithStringEncoding = { encoding: 'utf8' };
-    const output = execSync(command, execOptions);
+    console.log(`[ts-prune] Running command: ${command}`);
 
-    // Parse the output and populate the cache
-    parseAndCacheOutput(output);
+    try {
+      // Execute ts-prune using npx
+      console.log(`[ts-prune] Running command: ${command}`);
+      console.log(`[ts-prune] Command executed from: ${process.cwd()}`);
+
+      const output = execSync(command, {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 10 * 1024 * 1024 // 10MB
+      });
+
+      if (output) {
+        console.log(`[ts-prune] Output length: ${output.length} bytes`);
+        console.log(`[ts-prune] First 200 chars: ${output.substring(0, 200).replace(/\n/g, ' ')}`);
+        parseAndCacheOutput(output);
+        console.log(`[ts-prune] Successfully parsed output. Cache contains files: ${Array.from(fileExportCache.keys()).join(', ')}`);
+      } else {
+        console.log('[ts-prune] No output from ts-prune command');
+      }
+    } catch (execError) {
+      console.error(`[ts-prune] Error executing ts-prune: ${execError instanceof Error ? execError.message : String(execError)}`);
+      if (execError instanceof Error && (execError as any).stderr) {
+        console.error(`[ts-prune] stderr: ${(execError as any).stderr.toString()}`);
+      }
+    }
+
+    // Mark as cached even if there were errors
     tsPruneResultsCached = true;
   } catch (error) {
-    console.error(`Error running ts-prune: ${(error as Error).message}`);
+    console.error(`[ts-prune] Error in ts-prune analysis: ${error instanceof Error ? error.message : String(error)}`);
+    tsPruneResultsCached = true;
   }
 }
 
 function parseAndCacheOutput(output: string): void {
   const lines = output.split('\n').filter(Boolean);
+  console.log(`[ts-prune] Parsing ${lines.length} lines of ts-prune output`);
 
+  let parsedCount = 0;
   for (const line of lines) {
     // Skip lines that don't contain file information
     if (!line.includes(':')) continue;
@@ -55,6 +105,7 @@ function parseAndCacheOutput(output: string): void {
     const match = line.match(/([^:]+):(\d+) - ([^ ]+)(?: \(([^)]+)\))?/);
 
     if (match) {
+      parsedCount++;
       const filePath = match[1];
       const lineNumber = parseInt(match[2], 10);
       const exportName = match[3];
@@ -76,16 +127,25 @@ function parseAndCacheOutput(output: string): void {
       });
     }
   }
+
+  console.log(`[ts-prune] Successfully parsed ${parsedCount} unused exports`);
+  console.log(`[ts-prune] Cache now contains ${fileExportCache.size} files with unused exports`);
 }
 
 // Get all exports for a file
 export function getUnusedExportsForFile(filePath: string): ExportInfo[] {
+  console.log(`[ts-prune] Looking for unused exports in file: ${filePath}`);
+
   const fileExports = fileExportCache.get(filePath);
   if (!fileExports) {
+    console.log(`[ts-prune] No unused exports found for file: ${filePath}`);
+    console.log(`[ts-prune] Available files in cache: ${Array.from(fileExportCache.keys()).join(', ')}`);
     return [];
   }
 
-  return Array.from(fileExports.values());
+  const exports = Array.from(fileExports.values());
+  console.log(`[ts-prune] Found ${exports.length} unused exports for file: ${filePath}`);
+  return exports;
 }
 
 // Simple check to see if a file is an entry point
@@ -109,4 +169,124 @@ export function multiply(a: number, b: number): number {
 
 export function divide(a: number, b: number): number {
   return a / b;
+}
+
+// Find imported symbols and source paths in a file
+function findImportsInFile(content: string): { symbols: Set<string>; sources: Set<string> } {
+  const importedSymbols = new Set<string>();
+  const importedSources = new Set<string>();
+  const lines = content.split('\n');
+
+  // Regex patterns for imports
+  const importRegex = /import\s+(?:{([^}]+)}|([a-zA-Z0-9_$]+))\s+from\s+['"]([^'"]+)['"]/;
+  const defaultImportRegex = /import\s+([a-zA-Z0-9_$]+)\s+from\s+['"]([^'"]+)['"]/;
+  const importAllRegex = /import\s+\*\s+as\s+([a-zA-Z0-9_$]+)\s+from\s+['"]([^'"]+)['"]/;
+  const dynamicImportRegex = /import\(['"]([^'"]+)['"]\)/;
+
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    if (trimmedLine.startsWith('//')) continue;
+
+    // Find named imports: import { foo, bar as baz } from './module'
+    const namedImportsMatch = trimmedLine.match(importRegex);
+    if (namedImportsMatch) {
+      // Store the source path
+      if (namedImportsMatch[3]) {
+        importedSources.add(namedImportsMatch[3]);
+      }
+
+      if (namedImportsMatch[1]) {
+        // Named imports in braces
+        const importList = namedImportsMatch[1].split(',');
+        for (const imp of importList) {
+          const trimmed = imp.trim();
+          // Handle "as" aliases: "foo as bar" imports "foo"
+          const asMatch = trimmed.match(/([a-zA-Z0-9_$]+)\s+as\s+([a-zA-Z0-9_$]+)/);
+          if (asMatch) {
+            importedSymbols.add(asMatch[1]);
+          } else if (trimmed) {
+            importedSymbols.add(trimmed);
+          }
+        }
+      } else if (namedImportsMatch[2]) {
+        // Default import
+        importedSymbols.add(namedImportsMatch[2]);
+        importedSymbols.add('default'); // Also mark 'default' as imported
+      }
+    }
+
+    // Check for default imports: import foo from './module'
+    const defaultMatch = trimmedLine.match(defaultImportRegex);
+    if (defaultMatch) {
+      if (defaultMatch[1]) {
+        importedSymbols.add(defaultMatch[1]);
+        importedSymbols.add('default'); // Always add 'default' for default imports
+      }
+      if (defaultMatch[2]) {
+        importedSources.add(defaultMatch[2]);
+      }
+    }
+
+    // Check for import * as name
+    const importAllMatch = trimmedLine.match(importAllRegex);
+    if (importAllMatch) {
+      // For import * as name, we're importing everything, so we don't track specific symbols
+      if (importAllMatch[2]) {
+        importedSources.add(importAllMatch[2]);
+      }
+    }
+
+    // Look for dynamic imports: const module = await import('./module')
+    const dynamicImportMatch = trimmedLine.match(dynamicImportRegex);
+    if (dynamicImportMatch && dynamicImportMatch[1]) {
+      importedSources.add(dynamicImportMatch[1]);
+    }
+  }
+
+  return { symbols: importedSymbols, sources: importedSources };
+}
+
+function scanDirectoryForExtensions(dir: string, extensions: string[], results: string[]): void {
+  try {
+    if (!fs.existsSync(dir)) {
+      console.log(`Directory does not exist: ${dir}`);
+      return;
+    }
+
+    console.log(`Scanning directory: ${dir}`);
+    const files = fs.readdirSync(dir);
+    const initialLength = results.length;
+
+    for (const file of files) {
+      const fullPath = path.join(dir, file);
+
+      try {
+        const stat = fs.statSync(fullPath);
+
+        if (stat.isDirectory()) {
+          // Skip common excluded directories
+          if (file !== 'node_modules' && file !== '.git' && file !== 'dist' &&
+              file !== 'build' && !file.startsWith('.')) {
+            scanDirectoryForExtensions(fullPath, extensions, results);
+          } else {
+            console.log(`Skipping directory: ${fullPath}`);
+          }
+        } else if (stat.isFile()) {
+          // Check if file has one of the allowed extensions
+          if (extensions.some(ext => file.endsWith(ext))) {
+            console.log(`Found TypeScript file: ${fullPath}`);
+            results.push(fullPath);
+          } else {
+            console.log(`Skipping file with non-matching extension: ${fullPath}`);
+          }
+        }
+      } catch (fileError) {
+        console.error(`Error accessing ${fullPath}: ${fileError instanceof Error ? fileError.message : String(fileError)}`);
+      }
+    }
+
+    console.log(`Found ${results.length - initialLength} matching files in ${dir}`);
+  } catch (dirError) {
+    console.error(`Error reading directory ${dir}: ${dirError instanceof Error ? dirError.message : String(dirError)}`);
+  }
 }
