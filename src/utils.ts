@@ -24,20 +24,25 @@ function log(message: string): void {
   }
 }
 
+// Error logging - always show errors
+function logError(message: string): void {
+  console.error(`[ts-prune] ${message}`);
+}
+
 export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInternalScanner?: boolean }): void {
   // Clear the cache each time to ensure fresh results
   fileExportCache.clear();
   tsPruneResultsCached = false;
 
   try {
-    console.log('[ts-prune] Loading ts-prune results...');
-    console.log(`[ts-prune] tsConfigPath: ${tsConfigPath || 'not provided'}`);
-    console.log(`[ts-prune] disableInternalScanner: ${options?.disableInternalScanner || false}`);
-    console.log(`[ts-prune] Current working directory: ${process.cwd()}`);
+    log('Loading ts-prune results...');
+    log(`tsConfigPath: ${tsConfigPath || 'not provided'}`);
+    log(`disableInternalScanner: ${options?.disableInternalScanner || false}`);
+    log(`Current working directory: ${process.cwd()}`);
 
     // Early exit with empty results if scanner is disabled
     if (options?.disableInternalScanner) {
-      console.log('[ts-prune] Scanner disabled. No unused exports will be reported.');
+      log('Scanner disabled. No unused exports will be reported.');
       tsPruneResultsCached = true;
       return;
     }
@@ -57,12 +62,11 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       }
     }
 
-    console.log(`[ts-prune] Running command: ${command}`);
+    log(`Running command: ${command}`);
 
     try {
       // Execute ts-prune using npx
-      console.log(`[ts-prune] Running command: ${command}`);
-      console.log(`[ts-prune] Command executed from: ${process.cwd()}`);
+      log(`Command executed from: ${process.cwd()}`);
 
       const output = execSync(command, {
         encoding: 'utf8',
@@ -71,31 +75,31 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       });
 
       if (output) {
-        console.log(`[ts-prune] Output length: ${output.length} bytes`);
-        console.log(`[ts-prune] First 200 chars: ${output.substring(0, 200).replace(/\n/g, ' ')}`);
+        log(`Output length: ${output.length} bytes`);
+        log(`First 200 chars: ${output.substring(0, 200).replace(/\n/g, ' ')}`);
         parseAndCacheOutput(output);
-        console.log(`[ts-prune] Successfully parsed output. Cache contains files: ${Array.from(fileExportCache.keys()).join(', ')}`);
+        log(`Successfully parsed output. Cache contains files: ${Array.from(fileExportCache.keys()).join(', ')}`);
       } else {
-        console.log('[ts-prune] No output from ts-prune command');
+        log('No output from ts-prune command');
       }
     } catch (execError) {
-      console.error(`[ts-prune] Error executing ts-prune: ${execError instanceof Error ? execError.message : String(execError)}`);
+      logError(`Error executing ts-prune: ${execError instanceof Error ? execError.message : String(execError)}`);
       if (execError instanceof Error && (execError as any).stderr) {
-        console.error(`[ts-prune] stderr: ${(execError as any).stderr.toString()}`);
+        logError(`stderr: ${(execError as any).stderr.toString()}`);
       }
     }
 
     // Mark as cached even if there were errors
     tsPruneResultsCached = true;
   } catch (error) {
-    console.error(`[ts-prune] Error in ts-prune analysis: ${error instanceof Error ? error.message : String(error)}`);
+    logError(`Error in ts-prune analysis: ${error instanceof Error ? error.message : String(error)}`);
     tsPruneResultsCached = true;
   }
 }
 
 function parseAndCacheOutput(output: string): void {
   const lines = output.split('\n').filter(Boolean);
-  console.log(`[ts-prune] Parsing ${lines.length} lines of ts-prune output`);
+  log(`Parsing ${lines.length} lines of ts-prune output`);
 
   let parsedCount = 0;
   for (const line of lines) {
@@ -128,23 +132,23 @@ function parseAndCacheOutput(output: string): void {
     }
   }
 
-  console.log(`[ts-prune] Successfully parsed ${parsedCount} unused exports`);
-  console.log(`[ts-prune] Cache now contains ${fileExportCache.size} files with unused exports`);
+  log(`Successfully parsed ${parsedCount} unused exports`);
+  log(`Cache now contains ${fileExportCache.size} files with unused exports`);
 }
 
 // Get all exports for a file
 export function getUnusedExportsForFile(filePath: string): ExportInfo[] {
-  console.log(`[ts-prune] Looking for unused exports in file: ${filePath}`);
+  log(`Looking for unused exports in file: ${filePath}`);
 
   const fileExports = fileExportCache.get(filePath);
   if (!fileExports) {
-    console.log(`[ts-prune] No unused exports found for file: ${filePath}`);
-    console.log(`[ts-prune] Available files in cache: ${Array.from(fileExportCache.keys()).join(', ')}`);
+    log(`No unused exports found for file: ${filePath}`);
+    log(`Available files in cache: ${Array.from(fileExportCache.keys()).join(', ')}`);
     return [];
   }
 
   const exports = Array.from(fileExports.values());
-  console.log(`[ts-prune] Found ${exports.length} unused exports for file: ${filePath}`);
+  log(`Found ${exports.length} unused exports for file: ${filePath}`);
   return exports;
 }
 

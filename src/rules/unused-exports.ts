@@ -10,6 +10,21 @@ interface RuleOptions {
   disableInternalScanner?: boolean;
 }
 
+// Disable debug output in production
+const DEBUG = process.env.TS_PRUNE_DEBUG === 'true';
+
+// Simple logging that can be disabled
+function log(message: string): void {
+  if (DEBUG) {
+    console.log(`[ts-prune-rule] ${message}`);
+  }
+}
+
+// Error logging - always show errors
+function logError(message: string): void {
+  console.error(`[ts-prune-rule] ${message}`);
+}
+
 const rule: Rule.RuleModule = {
   meta: {
     type: 'suggestion',
@@ -107,14 +122,14 @@ const rule: Rule.RuleModule = {
 
           // Get unused exports from ts-prune
           const unusedExports = getUnusedExportsForFile(relativeFilePath);
-          console.log(`[ts-prune] Found ${unusedExports.length} unused exports for file: ${relativeFilePath}`);
+          log(`Found ${unusedExports.length} unused exports for file: ${relativeFilePath}`);
 
           // If running inside VSCode and ts-prune didn't find anything,
           // use our AST-based export detection as a fallback
           if (unusedExports.length === 0 && process.env.VSCODE_PID) {
-            console.log('[ts-prune] Using AST-based fallback detection for VSCode');
+            log('Using AST-based fallback detection for VSCode');
             const exports = getExports(node);
-            console.log(`[ts-prune] Found ${exports.length} exports via AST`);
+            log(`Found ${exports.length} exports via AST`);
 
             // For VSCode integration, treat all exports as unused
             // This is a workaround for the case where ts-prune fails to detect correctly in IDEs
@@ -153,7 +168,7 @@ const rule: Rule.RuleModule = {
             }
           }
         } catch (error) {
-          console.error(`Error in ESLint rule: ${(error as Error).message}`);
+          logError(`Error in ESLint rule: ${(error as Error).message}`);
         }
       }
     };
