@@ -102,6 +102,9 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       }
     }
 
+    // Scan Next.js page files for imports
+    scanNextJsPageImports();
+
     // Mark as cached even if there were errors
     tsPruneResultsCached = true;
     tsPruneHasRun = true;
@@ -200,6 +203,11 @@ export function isEntryPoint(filePath: string): boolean {
 
 // Check if a specific export from a file should be ignored
 export function shouldIgnoreExport(filePath: string, exportName: string): boolean {
+  // If it's imported by a Next.js page file, never treat it as unused
+  if (isImportedByNextJsPage(exportName)) {
+    return true;
+  }
+
   // Only ignore default exports for conventional entry points
   if (exportName !== 'default') {
     return false;
@@ -244,7 +252,7 @@ export function divide(a: number, b: number): number {
 }
 
 // Find imported symbols and source paths in a file
-function findImportsInFile(content: string): { symbols: Set<string>; sources: Set<string> } {
+export function findImportsInFile(content: string): { symbols: Set<string>; sources: Set<string> } {
   const importedSymbols = new Set<string>();
   const importedSources = new Set<string>();
   const lines = content.split('\n');
@@ -361,4 +369,101 @@ function scanDirectoryForExtensions(dir: string, extensions: string[], results: 
   } catch (dirError) {
     console.error(`Error reading directory ${dir}: ${dirError instanceof Error ? dirError.message : String(dirError)}`);
   }
+}
+
+// Check if the given file is a Next.js page file
+export function isNextJsPageFile(filePath: string): boolean {
+  const nextJsPagePatterns = [
+    /page\.(ts|tsx)$/,       // Next.js page component
+    /layout\.(ts|tsx)$/,     // Next.js layout component
+    /route\.(ts|tsx)$/,      // Next.js API route
+  ];
+
+  return nextJsPagePatterns.some(pattern => pattern.test(filePath));
+}
+
+// Cache of imports found in Next.js page files
+const pageImportsCache = new Map<string, Set<string>>();
+
+// Scan Next.js page files to find imports
+export function scanNextJsPageImports(rootDir: string = process.cwd()): void {
+  if (DEBUG) log('Scanning Next.js page files for imports...');
+
+  try {
+    // Find all page files
+    const pageFiles: string[] = [];
+    scanDirectoryForNextJsPages(rootDir, pageFiles);
+
+    if (DEBUG) log(`Found ${pageFiles.length} Next.js page files to scan for imports`);
+
+    // Process each page file to extract imports
+    for (const pagePath of pageFiles) {
+      try {
+        const content = fs.readFileSync(pagePath, 'utf8');
+        const { symbols } = findImportsInFile(content);
+
+        // Store the imported symbols in the cache
+        pageImportsCache.set(pagePath, symbols);
+      } catch (error) {
+        if (DEBUG) logError(`Error reading page file ${pagePath}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+
+    if (DEBUG) log(`Completed scanning ${pageFiles.length} Next.js page files for imports`);
+  } catch (error) {
+    logError(`Error scanning Next.js page imports: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+// Search for Next.js page files
+function scanDirectoryForNextJsPages(dir: string, results: string[]): void {
+  try {
+    if (!fs.existsSync(dir)) {
+      return;
+    }
+
+    const files = fs.readdirSync(dir);
+
+    for (const file of files) {
+      const fullPath = path.join(dir, file);
+
+      try {
+        const stat = fs.statSync(fullPath);
+
+        if (stat.isDirectory()) {
+          // Skip common excluded directories
+          if (file !== 'node_modules' && file !== '.git' && file !== 'dist' &&
+              file !== 'build' && !file.startsWith('.')) {
+            scanDirectoryForNextJsPages(fullPath, results);
+          }
+        } else if (stat.isFile()) {
+          // Check if file is a Next.js page
+          if (isNextJsPageFile(file)) {
+            results.push(fullPath);
+          }
+        }
+      } catch (fileError) {
+        if (DEBUG) logError(`Error accessing ${fullPath}: ${fileError instanceof Error ? fileError.message : String(fileError)}`);
+      }
+    }
+  } catch (dirError) {
+    logError(`Error reading directory ${dir}: ${dirError instanceof Error ? dirError.message : String(dirError)}`);
+  }
+}
+
+// Check if an export is imported by any Next.js page file
+export function isImportedByNextJsPage(exportName: string): boolean {
+  // Early return if cache is empty
+  if (pageImportsCache.size === 0) {
+    return false;
+  }
+
+  // Check if the export is imported by any page
+  for (const importedSymbols of pageImportsCache.values()) {
+    if (importedSymbols.has(exportName)) {
+      return true;
+    }
+  }
+
+  return false;
 }
