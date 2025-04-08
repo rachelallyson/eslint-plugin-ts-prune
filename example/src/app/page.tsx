@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, IconButton } from '../components/Button';
+import { Button, IconButton } from '../components/Button.js';
 
 // This is a Next.js page component
 export default function HomePage() {

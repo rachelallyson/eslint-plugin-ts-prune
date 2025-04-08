@@ -8,8 +8,11 @@
     "lint": "eslint --config eslint.config.js ./src",
     "prune": "npx ts-prune"
   },
-  "dependencies": {},
+  "dependencies": {
+    "react": "^19.1.0"
+  },
   "devDependencies": {
+    "@types/react": "^19.1.0",
     "@typescript-eslint/eslint-plugin": "^8.29.1",
     "@typescript-eslint/parser": "^8.29.1",
     "eslint": "^9.24.0",
