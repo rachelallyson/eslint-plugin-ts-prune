@@ -9,6 +9,7 @@
     "prune": "npx ts-prune"
   },
   "dependencies": {
+    "@heroicons/react": "^2.2.0",
     "react": "^19.1.0"
   },
   "devDependencies": {
