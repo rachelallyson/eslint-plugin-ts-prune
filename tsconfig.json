@@ -14,7 +14,8 @@
     "jsx": "preserve",
   },
   "include": [
-    "src/**/*"
+    "src/**/*",
+    "src/bin/**/*"
   ],
   "exclude": [
     "node_modules",

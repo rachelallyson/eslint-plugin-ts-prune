@@ -20,20 +20,23 @@
     "bin"
   ],
   "scripts": {
-    "build": "tsc && chmod +x dist/bin/*.js",
-    "cli": "tsc && chmod +x dist/bin/*.js",
+    "build": "npm run precompile && tsc && chmod +x dist/bin/*.js && npm run clean",
+    "precompile": "mkdir -p src/bin && cp -f src/bin/fix-double-paths.js src/bin/ || true && cp -f fix-tsconfig.js src/bin/ || true && cp -f test-paths.js src/bin/ || true && cp -f test-direct-execution.js src/bin/test-direct.js || true",
+    "clean": "rm -f fix-tsconfig.js test-paths.js test-direct-execution.js test-vscode-integration.js || true",
+    "cli": "npm run build",
     "prepublishOnly": "npm run build",
     "lint": "eslint .",
     "find-unused": "node dist/bin/cli.js",
     "test": "echo \"No tests yet\" && exit 0",
     "postversion": "git push && git push --tags",
     "update": "git add .; git commit; npm version patch",
-    "test:ts-prune-path": "node test-ts-prune-path.js",
-    "test:vscode": "node test-vscode-integration.js",
-    "debug:vscode": "node example/vscode-debug.js",
-    "fix:tsconfig": "node fix-tsconfig.js",
-    "test:direct": "node test-direct-execution.js",
-    "test:paths": "node test-paths.js"
+    "test:ts-prune-path": "node dist/bin/test-paths.js",
+    "test:vscode": "node dist/bin/test-direct.js",
+    "debug:vscode": "node dist/bin/diagnostics.js",
+    "fix:tsconfig": "node dist/bin/fix-tsconfig.js",
+    "test:direct": "node dist/bin/test-direct.js",
+    "test:paths": "node dist/bin/test-paths.js",
+    "fix:paths": "node dist/bin/fix-double-paths.js"
   },
   "keywords": [
     "eslint",
