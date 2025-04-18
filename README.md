@@ -55,7 +55,7 @@ As of version 1.x.x, the plugin implements a fallback approach that:
 
 This approach ensures the plugin works in VSCode without any configuration changes. It may report more unused exports than ts-prune would (false positives), but it enables the core functionality to work in all environments.
 
-### Double Path Issue Fix (New in v1.1.14)
+### Double Path Issue Fix (New in v1.1.15)
 
 This version fixes a critical issue where ts-prune would fail with a "File not found" error when duplicate project paths were passed:
 
@@ -63,7 +63,13 @@ This version fixes a critical issue where ts-prune would fail with a "File not f
 FileNotFoundError: File not found: /path/to/project/path/to/project/tsconfig.json
 ```
 
-The fix prevents duplicate `--project` flags from being passed to ts-prune, which eliminates the most common cause of the "double path" error. If you were experiencing this issue in previous versions, upgrading to 1.1.14 or later should resolve it.
+The v1.1.14 fix prevented duplicate `--project` flags, but in v1.1.15 we've further improved the fix by:
+
+1. Converting absolute paths to relative paths when invoking ts-prune
+2. Ensuring the path format is compatible with ts-prune's path resolution logic
+3. Adding additional debug output to help diagnose path-related issues
+
+If you were experiencing this issue in previous versions, upgrading to 1.1.15 should completely resolve it, even in complex directory structures.
 
 If you still encounter path-related issues after upgrading, try these solutions:
 

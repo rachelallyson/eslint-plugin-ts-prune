@@ -190,6 +190,29 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       if (DEBUG) log(`Using default tsconfig at: ${configPath}`);
     }
 
+    // Convert absolute path to relative or filename-only for ts-prune
+    // This is critical to avoid the double-path issue in ts-prune
+    let tsConfigArg = configPath;
+    if (path.isAbsolute(configPath)) {
+      // Check if it's in the current directory
+      const currentDir = process.cwd();
+      if (configPath.startsWith(currentDir)) {
+        // Convert to a path relative to current directory
+        tsConfigArg = path.relative(currentDir, configPath);
+        // If empty, use current directory
+        if (!tsConfigArg) {
+          tsConfigArg = '.';
+        } else if (!tsConfigArg.startsWith('./') && !tsConfigArg.startsWith('../')) {
+          // Make it explicitly relative to current directory to avoid any confusion
+          tsConfigArg = `./${tsConfigArg}`;
+        }
+      } else {
+        if (DEBUG) log(`Warning: tsconfig is outside current directory: ${configPath}`);
+      }
+    }
+
+    if (DEBUG) log(`Using tsconfig argument: ${tsConfigArg}`);
+
     if (DEBUG) log(`Running command: ${command}`);
 
     try {
@@ -203,18 +226,18 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       let output;
       // For direct binary path execution, we need to explicitly use node
       if (command.startsWith('/') || command.includes('\\')) {
-        if (DEBUG) log(`Running with node: ${nodeExecutable} ${command} --project ${configPath}`);
+        if (DEBUG) log(`Running with node: ${nodeExecutable} ${command} --project ${tsConfigArg}`);
 
-        // FIXED: Only pass the project flag once with the resolved path
-        output = execSync(`${nodeExecutable} ${command} --project "${configPath}"`, {
+        // FIXED: Only pass the project flag once with the resolved path, using relative path
+        output = execSync(`${nodeExecutable} ${command} --project "${tsConfigArg}"`, {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
           maxBuffer: 10 * 1024 * 1024 // 10MB
         });
       } else {
         // Otherwise use the command as is (e.g., npx ts-prune)
-        // FIXED: Only pass the project flag once
-        output = execSync(`${command} --project "${configPath}"`, {
+        // FIXED: Only pass the project flag once with relative path
+        output = execSync(`${command} --project "${tsConfigArg}"`, {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
           maxBuffer: 10 * 1024 * 1024 // 10MB
