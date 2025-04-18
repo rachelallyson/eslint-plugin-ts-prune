@@ -30,10 +30,11 @@ for (const location of locations) {
 }
 
 // Check for potential problematic paths
-console.log('\nChecking for problematic double paths:');
+console.log('\nChecking for problematic double paths (Diagnostic test only):');
 const doublePath = path.join(cwd, cwd, 'tsconfig.json');
-console.log(`Double path: ${doublePath}`);
+console.log(`Test double path: ${doublePath}`);
 console.log(`Exists: ${fs.existsSync(doublePath) ? '✅ YES' : '❌ NO'}`);
+console.log('Note: This is an intentional test to check path handling, not an actual issue in your project.');
 
 // Look for any tsconfig.json files in the directory
 console.log('\nSearching for any tsconfig*.json files:');

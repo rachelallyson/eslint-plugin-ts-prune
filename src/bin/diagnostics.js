@@ -99,6 +99,7 @@ log.info('----------------');
 
 if (scripts.testPaths) {
   log.info('Running path diagnostics to check for tsconfig.json...');
+  log.info('Note: The path diagnostic will show a "Test double path" - this is a deliberate test, not an actual issue.');
   try {
     execSync(`node "${scripts.testPaths}"`, { stdio: 'inherit' });
   } catch (error) {
@@ -144,6 +145,44 @@ if (scripts.testDirect) {
 log.heading('\n5. Troubleshooting Tips');
 log.info('---------------------');
 
+// Add a section specifically about double path issues
+log.heading('\n6. Path Duplication Check');
+log.info('----------------------');
+log.info('Checking for potential path duplication issues...');
+
+// Check if the project path contains duplicated segments
+const projectPath = process.cwd();
+const pathParts = projectPath.split(path.sep).filter(Boolean);
+const uniqueParts = new Set(pathParts);
+
+if (pathParts.length !== uniqueParts.size) {
+  log.warn(`⚠️ Your project path contains duplicated directory names: ${projectPath}`);
+  log.info('This might cause issues with path resolution in some tools.');
+} else {
+  log.success('✅ No duplicated directory names in your project path.');
+}
+
+// Look for problematic path patterns
+let foundDuplication = false;
+for (let i = 0; i < pathParts.length - 2; i++) {
+  for (let j = i + 1; j < pathParts.length - 1; j++) {
+    // Look for sequences of 2+ matching directory names
+    if (pathParts[i] === pathParts[j] && pathParts[i+1] === pathParts[j+1]) {
+      const pattern = `${pathParts[i]}/${pathParts[i+1]}`;
+      log.warn(`⚠️ Found duplicated directory pattern: ${pattern}`);
+      foundDuplication = true;
+    }
+  }
+}
+
+if (!foundDuplication) {
+  log.success('✅ No problematic directory patterns detected.');
+}
+
+log.info('\nFor more detailed path diagnostics, run:');
+log.info('npx ts-prune-fix-paths');
+
+// Existing troubleshooting tips
 log.info('If you\'re experiencing issues with ts-prune in ESLint, try:');
 log.info('1. Enable debug mode:');
 log.info('   TS_PRUNE_DEBUG=true npx eslint src/myfile.ts');

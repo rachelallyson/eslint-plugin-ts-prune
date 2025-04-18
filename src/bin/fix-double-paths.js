@@ -30,6 +30,20 @@ log.info(`Current working directory: ${cwd}`);
 // Check if the cwd appears multiple times in itself
 const parts = cwd.split(path.sep).filter(Boolean);
 
+// Check for doubled working directory in paths
+const cwdDoublePath = path.join(cwd, cwd);
+if (fs.existsSync(cwdDoublePath)) {
+  log.error(`❌ CRITICAL: Double path exists: ${cwdDoublePath}`);
+  log.info('This indicates a serious path resolution issue in your environment.');
+} else {
+  log.info(`Double CWD path check: ${cwdDoublePath}`);
+  log.success('✅ Double path does not exist (expected behavior)');
+}
+
+// Look for duplicated directory patterns in your current path
+log.heading('\nAnalyzing Path Structure');
+log.info('This helps identify if your current directory path contains repetitive patterns');
+
 // Look for duplicated directory paths
 let hasDuplication = false;
 for (let i = 0; i < parts.length; i++) {
