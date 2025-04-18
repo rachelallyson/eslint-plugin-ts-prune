@@ -20,8 +20,9 @@
     "bin"
   ],
   "scripts": {
-    "build": "npm run precompile && tsc && chmod +x dist/bin/*.js && npm run clean",
-    "precompile": "mkdir -p src/bin && cp -f src/bin/fix-double-paths.js src/bin/ || true && cp -f fix-tsconfig.js src/bin/ || true && cp -f test-paths.js src/bin/ || true && cp -f test-direct-execution.js src/bin/test-direct.js || true",
+    "build": "npm run precompile && tsc && npm run postcompile && npm run clean",
+    "precompile": "mkdir -p src/bin",
+    "postcompile": "mkdir -p dist/bin && cp -f src/bin/*.js dist/bin/ && chmod +x dist/bin/*.js",
     "clean": "rm -f fix-tsconfig.js test-paths.js test-direct-execution.js test-vscode-integration.js || true",
     "cli": "npm run build",
     "prepublishOnly": "npm run build",

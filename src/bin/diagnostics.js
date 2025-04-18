@@ -30,13 +30,15 @@ const getDiagnosticScripts = () => {
   const possibleDirs = [
     scriptDir,
     path.join(process.cwd(), 'node_modules', '.bin'),
-    path.join(process.cwd(), 'node_modules', '@kuzu-media', 'eslint-plugin-ts-prune', 'dist', 'bin')
+    path.join(process.cwd(), 'node_modules', '@kuzu-media', 'eslint-plugin-ts-prune', 'dist', 'bin'),
+    path.join(process.cwd(), 'dist', 'bin'),
+    path.join(process.cwd(), 'src', 'bin')
   ];
 
   return {
-    testPaths: findScript(possibleDirs, 'ts-prune-test-paths'),
-    testDirect: findScript(possibleDirs, 'ts-prune-test-direct'),
-    fixTsconfig: findScript(possibleDirs, 'ts-prune-fix-tsconfig')
+    testPaths: findScript(possibleDirs, 'ts-prune-test-paths') || findScript(possibleDirs, 'test-paths'),
+    testDirect: findScript(possibleDirs, 'ts-prune-test-direct') || findScript(possibleDirs, 'test-direct'),
+    fixTsconfig: findScript(possibleDirs, 'ts-prune-fix-tsconfig') || findScript(possibleDirs, 'fix-tsconfig')
   };
 };
 
