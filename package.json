@@ -26,7 +26,8 @@
     "test:vscode": "node test-vscode-integration.js",
     "debug:vscode": "node example/vscode-debug.js",
     "fix:tsconfig": "node fix-tsconfig.js",
-    "test:direct": "node test-direct-execution.js"
+    "test:direct": "node test-direct-execution.js",
+    "test:paths": "node test-paths.js"
   },
   "keywords": [
     "eslint",

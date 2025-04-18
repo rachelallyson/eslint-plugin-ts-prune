@@ -180,13 +180,22 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
 
         // Use spawn with separate arguments to avoid shell injection and path issues
         if (tsConfigPath) {
-          output = execSync(`${nodeExecutable} ${command} --project ${tsConfigPath}`, {
+          // Handle both absolute and relative paths correctly
+          const configPath = path.isAbsolute(tsConfigPath)
+            ? tsConfigPath
+            : path.resolve(process.cwd(), tsConfigPath);
+
+          if (DEBUG) log(`Using tsconfig at: ${configPath}`);
+          output = execSync(`${nodeExecutable} ${command} --project "${configPath}"`, {
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe'],
             maxBuffer: 10 * 1024 * 1024 // 10MB
           });
         } else {
-          output = execSync(`${nodeExecutable} ${command} --project tsconfig.json`, {
+          // Just use tsconfig.json in the current directory
+          const configPath = path.resolve(process.cwd(), 'tsconfig.json');
+          if (DEBUG) log(`Using default tsconfig at: ${configPath}`);
+          output = execSync(`${nodeExecutable} ${command} --project "${configPath}"`, {
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe'],
             maxBuffer: 10 * 1024 * 1024 // 10MB
