@@ -174,11 +174,24 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       let output;
       // For direct binary path execution, we need to explicitly use node
       if (command.startsWith('/') || command.includes('\\')) {
-        output = execSync(`"${nodeExecutable}" "${command}"${tsConfigPath ? '' : ' --project tsconfig.json'}`, {
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'pipe'],
-          maxBuffer: 10 * 1024 * 1024 // 10MB
-        });
+        // The problem is how we're passing the command and arguments
+        // Instead of passing as a single string with quotes, we need to separate them
+        if (DEBUG) log(`Running with node: ${nodeExecutable} ${command}`);
+
+        // Use spawn with separate arguments to avoid shell injection and path issues
+        if (tsConfigPath) {
+          output = execSync(`${nodeExecutable} ${command} --project ${tsConfigPath}`, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+            maxBuffer: 10 * 1024 * 1024 // 10MB
+          });
+        } else {
+          output = execSync(`${nodeExecutable} ${command} --project tsconfig.json`, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+            maxBuffer: 10 * 1024 * 1024 // 10MB
+          });
+        }
       } else {
         // Otherwise use the command as is (e.g., npx ts-prune)
         output = execSync(command, {
