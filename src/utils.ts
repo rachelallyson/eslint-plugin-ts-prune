@@ -130,8 +130,24 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       return;
     }
 
-    // Try with the simplest possible command to avoid path issues
-    let command = 'npx ts-prune';
+    // Use direct path to ts-prune binary instead of npx
+    // First check for environment variable that might be set by the CLI
+    const tsPruneEnvPath = process.env.TS_PRUNE_PATH;
+    // Then check for local binary path
+    const tsPruneBinPath = path.join(process.cwd(), 'node_modules', '.bin', 'ts-prune');
+
+    // Choose the best available command
+    let command = '';
+    if (tsPruneEnvPath && fs.existsSync(tsPruneEnvPath)) {
+      command = tsPruneEnvPath;
+      if (DEBUG) log(`Using ts-prune from environment: ${tsPruneEnvPath}`);
+    } else if (fs.existsSync(tsPruneBinPath)) {
+      command = tsPruneBinPath;
+      if (DEBUG) log(`Using ts-prune from node_modules: ${tsPruneBinPath}`);
+    } else {
+      command = 'npx ts-prune';
+      if (DEBUG) log('Using npx ts-prune as fallback');
+    }
 
     // Only add project flag if it's explicitly set in options
     // Otherwise let ts-prune use the default tsconfig.json

@@ -24,6 +24,21 @@ if (eslintPath) {
   eslintBin = eslintPath;
 }
 
+// Find ts-prune binary - this will be used by the plugin
+const tsPrunePaths = [
+  path.resolve(process.cwd(), './node_modules/.bin/ts-prune'),
+  path.resolve(process.cwd(), '../node_modules/.bin/ts-prune')
+];
+const tsPrunePath = tsPrunePaths.find(p => fs.existsSync(p));
+if (tsPrunePath) {
+  // Add the directory containing ts-prune to PATH
+  const tsPruneDir = path.dirname(tsPrunePath);
+  process.env.PATH = `${tsPruneDir}${path.delimiter}${process.env.PATH || ''}`;
+  if (!process.env.TS_PRUNE_PATH) {
+    process.env.TS_PRUNE_PATH = tsPrunePath;
+  }
+}
+
 // Run ESLint command
 const eslintProcess = spawnSync(
   eslintBin.includes(path.sep) ? eslintBin : 'npx',

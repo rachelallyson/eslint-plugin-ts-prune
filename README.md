@@ -55,6 +55,59 @@ As of version 1.x.x, the plugin implements a fallback approach that:
 
 This approach ensures the plugin works in VSCode without any configuration changes. It may report more unused exports than ts-prune would (false positives), but it enables the core functionality to work in all environments.
 
+### Direct Path Access Method (New in v1.x.x)
+
+If you want to avoid the AST fallback mechanism and get more accurate results in VSCode, you can configure the plugin to use direct path access to the ts-prune binary:
+
+1. **Set Direct Path in VSCode Settings**
+
+Add the following to your VSCode settings.json:
+
+```json
+"eslint.runtime": "/path/to/node",
+"eslint.nodePath": "/path/to/node",
+"terminal.integrated.env.osx": {
+  "TS_PRUNE_DEBUG": "true"
+}
+```
+
+2. **Disable AST Fallback**
+
+In your ESLint config, disable the internal scanner:
+
+```js
+// eslint.config.js (Flat config)
+export default [
+  {
+    rules: {
+      'ts-prune/unused-exports': ['warn', {
+        disableInternalScanner: true
+      }]
+    }
+  }
+];
+```
+
+3. **Verify Installation**
+
+Run the included diagnostic tool to check if ts-prune can be found:
+
+```bash
+# If using npm
+npm run test:ts-prune-path
+
+# Or manually
+node test-ts-prune-path.js
+```
+
+This should output where ts-prune is found and if it can be executed.
+
+4. **Test VSCode Integration**
+
+```bash
+npm run test:vscode
+```
+
 **For the best experience:**
 1. Make sure `ts-prune` is installed locally in your project (`package.json` dependencies)
 2. Ensure both .ts and .tsx files are included in your ESLint configuration
