@@ -55,6 +55,23 @@ As of version 1.x.x, the plugin implements a fallback approach that:
 
 This approach ensures the plugin works in VSCode without any configuration changes. It may report more unused exports than ts-prune would (false positives), but it enables the core functionality to work in all environments.
 
+### Double Path Issue Fix (New in v1.1.14)
+
+This version fixes a critical issue where ts-prune would fail with a "File not found" error when duplicate project paths were passed:
+
+```
+FileNotFoundError: File not found: /path/to/project/path/to/project/tsconfig.json
+```
+
+The fix prevents duplicate `--project` flags from being passed to ts-prune, which eliminates the most common cause of the "double path" error. If you were experiencing this issue in previous versions, upgrading to 1.1.14 or later should resolve it.
+
+If you still encounter path-related issues after upgrading, try these solutions:
+
+1. Run the path diagnostics tool: `npx ts-prune-fix-paths`
+2. Use a relative path in your ESLint config: `"tsConfigPath": "./tsconfig.json"`
+3. Enable debug mode to see what's happening: `TS_PRUNE_DEBUG=true npx eslint file.ts`
+4. Use the internal scanner as a fallback: `"disableInternalScanner": false`
+
 ### Diagnostic Tools (New in v1.x.x)
 
 This plugin now includes built-in diagnostic tools to help troubleshoot common issues. These tools are available as CLI commands after you install the plugin:

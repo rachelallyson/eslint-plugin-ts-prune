@@ -176,14 +176,18 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
 
     // Only add project flag if it's explicitly set in options
     // Otherwise let ts-prune use the default tsconfig.json
+    let configPath = '';
     if (tsConfigPath) {
-      // Use just the filename if in the current directory
-      if (tsConfigPath.includes('/')) {
-        const filename = path.basename(tsConfigPath);
-        command += ` --project ${filename}`;
-      } else {
-        command += ` --project ${tsConfigPath}`;
-      }
+      // Handle both absolute and relative paths correctly
+      configPath = path.isAbsolute(tsConfigPath)
+        ? tsConfigPath
+        : path.resolve(process.cwd(), tsConfigPath);
+
+      if (DEBUG) log(`Using tsconfig at: ${configPath}`);
+    } else {
+      // Use the default tsconfig.json in current directory
+      configPath = path.resolve(process.cwd(), 'tsconfig.json');
+      if (DEBUG) log(`Using default tsconfig at: ${configPath}`);
     }
 
     if (DEBUG) log(`Running command: ${command}`);
@@ -199,36 +203,18 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       let output;
       // For direct binary path execution, we need to explicitly use node
       if (command.startsWith('/') || command.includes('\\')) {
-        // The problem is how we're passing the command and arguments
-        // Instead of passing as a single string with quotes, we need to separate them
-        if (DEBUG) log(`Running with node: ${nodeExecutable} ${command}`);
+        if (DEBUG) log(`Running with node: ${nodeExecutable} ${command} --project ${configPath}`);
 
-        // Use spawn with separate arguments to avoid shell injection and path issues
-        if (tsConfigPath) {
-          // Handle both absolute and relative paths correctly
-          const configPath = path.isAbsolute(tsConfigPath)
-            ? tsConfigPath
-            : path.resolve(process.cwd(), tsConfigPath);
-
-          if (DEBUG) log(`Using tsconfig at: ${configPath}`);
-          output = execSync(`${nodeExecutable} ${command} --project "${configPath}"`, {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-            maxBuffer: 10 * 1024 * 1024 // 10MB
-          });
-        } else {
-          // Just use tsconfig.json in the current directory
-          const configPath = path.resolve(process.cwd(), 'tsconfig.json');
-          if (DEBUG) log(`Using default tsconfig at: ${configPath}`);
-          output = execSync(`${nodeExecutable} ${command} --project "${configPath}"`, {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-            maxBuffer: 10 * 1024 * 1024 // 10MB
-          });
-        }
+        // FIXED: Only pass the project flag once with the resolved path
+        output = execSync(`${nodeExecutable} ${command} --project "${configPath}"`, {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+          maxBuffer: 10 * 1024 * 1024 // 10MB
+        });
       } else {
         // Otherwise use the command as is (e.g., npx ts-prune)
-        output = execSync(command, {
+        // FIXED: Only pass the project flag once
+        output = execSync(`${command} --project "${configPath}"`, {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
           maxBuffer: 10 * 1024 * 1024 // 10MB

@@ -179,6 +179,26 @@ if (!foundDuplication) {
   log.success('✅ No problematic directory patterns detected.');
 }
 
+// Test double path case that would cause errors
+const doublePath = path.join(projectPath, projectPath, 'tsconfig.json');
+log.info(`Testing potential troublesome path: ${doublePath}`);
+if (fs.existsSync(doublePath)) {
+  log.error(`❌ Double path exists: ${doublePath} - this will cause issues!`);
+} else {
+  log.success(`✅ Double path does not exist (expected behavior): ${doublePath}`);
+}
+
+// Check for duplicate project flags
+log.info('\nDetecting potential command line duplication issues:');
+log.info('When ts-prune is invoked with duplicate --project flags, it can fail with path errors.');
+log.info('This plugin now prevents duplicate project flags from being passed to ts-prune.');
+log.info('If you still encounter issues, try these solutions:');
+log.info('1. Run ts-prune directly with a single project flag:');
+log.info('   npx ts-prune -p ./tsconfig.json');
+log.info('2. Set the TS_PRUNE_DEBUG=true environment variable to see detailed debug output');
+log.info('3. Use this ESLint config to rely on the internal scanner:');
+log.info('   "ts-prune/unused-exports": ["warn", { "disableInternalScanner": true }]');
+
 log.info('\nFor more detailed path diagnostics, run:');
 log.info('npx ts-prune-fix-paths');
 
