@@ -55,6 +55,29 @@ As of version 1.x.x, the plugin implements a fallback approach that:
 
 This approach ensures the plugin works in VSCode without any configuration changes. It may report more unused exports than ts-prune would (false positives), but it enables the core functionality to work in all environments.
 
+### Diagnostic Tools (New in v1.x.x)
+
+This plugin now includes built-in diagnostic tools to help troubleshoot common issues. These tools are available as CLI commands after you install the plugin:
+
+```bash
+# Run comprehensive diagnostics
+npx ts-prune-diagnostics
+
+# Fix common tsconfig.json syntax errors (trailing commas, unquoted properties)
+npx ts-prune-fix-tsconfig
+
+# Test path resolution for tsconfig.json
+npx ts-prune-test-paths
+
+# Test direct execution of ts-prune
+npx ts-prune-test-direct
+
+# Fix path duplication issues (solves common "double path" errors)
+npx ts-prune-fix-paths
+```
+
+These diagnostic tools can help you identify and fix common issues with ts-prune integration, without having to manually debug each component.
+
 ### Direct Path Access Method (New in v1.x.x)
 
 If you want to avoid the AST fallback mechanism and get more accurate results in VSCode, you can configure the plugin to use direct path access to the ts-prune binary:

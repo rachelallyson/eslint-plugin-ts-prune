@@ -5,17 +5,23 @@
   "main": "dist/index.js",
   "type": "module",
   "bin": {
-    "ts-prune-lint": "dist/bin/cli.js"
+    "ts-prune-lint": "dist/bin/cli.js",
+    "ts-prune-fix-tsconfig": "dist/bin/fix-tsconfig.js",
+    "ts-prune-test-paths": "dist/bin/test-paths.js",
+    "ts-prune-test-direct": "dist/bin/test-direct.js",
+    "ts-prune-diagnostics": "dist/bin/diagnostics.js",
+    "ts-prune-fix-paths": "dist/bin/fix-double-paths.js"
   },
   "files": [
     "dist",
     "examples",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "bin"
   ],
   "scripts": {
-    "build": "tsc",
-    "cli": "tsc",
+    "build": "tsc && chmod +x dist/bin/*.js",
+    "cli": "tsc && chmod +x dist/bin/*.js",
     "prepublishOnly": "npm run build",
     "lint": "eslint .",
     "find-unused": "node dist/bin/cli.js",

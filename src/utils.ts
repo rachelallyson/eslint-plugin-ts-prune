@@ -39,7 +39,13 @@ function logError(message: string): void {
 // Find and parse tsconfig to extract path aliases
 function extractPathAliases(rootDir: string = process.cwd()): void {
   try {
-    const tsconfigPath = path.join(rootDir, 'tsconfig.json');
+    // Use path.resolve instead of path.join to handle absolute paths correctly
+    const tsconfigPath = path.isAbsolute(rootDir)
+      ? path.join(rootDir, 'tsconfig.json')
+      : path.resolve(process.cwd(), rootDir, 'tsconfig.json');
+
+    if (DEBUG) log(`Looking for tsconfig at: ${tsconfigPath}`);
+
     if (fs.existsSync(tsconfigPath)) {
       const tsconfig = JSON.parse(fs.readFileSync(tsconfigPath, 'utf8'));
       const paths = tsconfig?.compilerOptions?.paths;
@@ -51,8 +57,12 @@ function extractPathAliases(rootDir: string = process.cwd()): void {
             const cleanAlias = alias.replace(/\/\*$/, '');
             const cleanTarget = (targets[0] as string).replace(/\/\*$/, '');
 
-            // Store in alias map
-            const resolvedPath = path.join(rootDir, cleanTarget.replace(/^\.\//, ''));
+            // Store in alias map - handle paths properly to prevent duplication
+            const isRelativePath = cleanTarget.startsWith('./') || cleanTarget.startsWith('../');
+            const resolvedPath = isRelativePath
+              ? path.join(path.dirname(tsconfigPath), cleanTarget)
+              : path.join(rootDir, cleanTarget);
+
             aliasMap.set(cleanAlias, resolvedPath);
 
             if (DEBUG) {
@@ -61,6 +71,8 @@ function extractPathAliases(rootDir: string = process.cwd()): void {
           }
         }
       }
+    } else if (DEBUG) {
+      log(`Tsconfig not found at: ${tsconfigPath}`);
     }
   } catch (error) {
     logError(`Error extracting path aliases: ${error instanceof Error ? error.message : String(error)}`);
@@ -74,7 +86,11 @@ function resolveAliasedPath(importPath: string, fromFile: string, rootDir: strin
   // Check if this is an aliased import
   for (const [alias, target] of aliasMap.entries()) {
     if (importPath.startsWith(alias)) {
-      const resolvedPath = path.join(target, importPath.slice(alias.length));
+      // Don't use path.join for target as it might already be absolute
+      const resolvedPath = path.isAbsolute(target)
+        ? path.join(target, importPath.slice(alias.length))
+        : path.join(rootDir, target, importPath.slice(alias.length));
+
       possibleResolutions.push(resolvedPath);
 
       // Also add with common extensions
@@ -87,7 +103,15 @@ function resolveAliasedPath(importPath: string, fromFile: string, rootDir: strin
 
   // Also try relative path resolution
   const fromDir = path.dirname(fromFile);
-  const relativePath = path.join(fromDir, importPath);
+
+  // Handle the fromDir correctly - it might be absolute already
+  const resolvedFromDir = path.isAbsolute(fromDir) ? fromDir : path.resolve(rootDir, fromDir);
+
+  // Don't use path.join here if importPath is absolute
+  const relativePath = path.isAbsolute(importPath)
+    ? importPath
+    : path.join(resolvedFromDir, importPath);
+
   possibleResolutions.push(relativePath);
 
   // Add with common extensions
@@ -96,7 +120,8 @@ function resolveAliasedPath(importPath: string, fromFile: string, rootDir: strin
     possibleResolutions.push(`${relativePath}/index${ext}`);
   });
 
-  return possibleResolutions.filter(p => fs.existsSync(p));
+  // Filter out paths that don't exist and eliminate duplicates
+  return [...new Set(possibleResolutions.filter(p => fs.existsSync(p)))];
 }
 
 export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInternalScanner?: boolean }): void {
@@ -599,14 +624,20 @@ export function shouldIgnoreExport(filePath: string, exportName: string): boolea
 // Search for all source files
 function scanDirectoryForSourceFiles(dir: string, results: string[]): void {
   try {
-    if (!fs.existsSync(dir)) {
+    // Ensure dir is an absolute path
+    const absoluteDir = path.isAbsolute(dir) ? dir : path.resolve(process.cwd(), dir);
+
+    if (DEBUG) log(`Scanning directory: ${absoluteDir}`);
+
+    if (!fs.existsSync(absoluteDir)) {
+      if (DEBUG) log(`Directory does not exist: ${absoluteDir}`);
       return;
     }
 
-    const files = fs.readdirSync(dir);
+    const files = fs.readdirSync(absoluteDir);
 
     for (const file of files) {
-      const fullPath = path.join(dir, file);
+      const fullPath = path.join(absoluteDir, file);
 
       try {
         const stat = fs.statSync(fullPath);
