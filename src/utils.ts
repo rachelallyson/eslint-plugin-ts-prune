@@ -164,14 +164,29 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
     if (DEBUG) log(`Running command: ${command}`);
 
     try {
-      // Execute ts-prune using npx
+      // Execute ts-prune using explicit node if available, otherwise direct command
       if (DEBUG) log(`Command executed from: ${process.cwd()}`);
 
-      const output = execSync(command, {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-        maxBuffer: 10 * 1024 * 1024 // 10MB
-      });
+      // Try to locate the node executable
+      let nodeExecutable = process.env.NODE || process.execPath || 'node';
+      if (DEBUG) log(`Using Node executable: ${nodeExecutable}`);
+
+      let output;
+      // For direct binary path execution, we need to explicitly use node
+      if (command.startsWith('/') || command.includes('\\')) {
+        output = execSync(`"${nodeExecutable}" "${command}"${tsConfigPath ? '' : ' --project tsconfig.json'}`, {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+          maxBuffer: 10 * 1024 * 1024 // 10MB
+        });
+      } else {
+        // Otherwise use the command as is (e.g., npx ts-prune)
+        output = execSync(command, {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+          maxBuffer: 10 * 1024 * 1024 // 10MB
+        });
+      }
 
       if (output) {
         if (DEBUG) {

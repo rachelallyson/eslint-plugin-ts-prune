@@ -24,7 +24,8 @@
     "update": "git add .; git commit; npm version patch",
     "test:ts-prune-path": "node test-ts-prune-path.js",
     "test:vscode": "node test-vscode-integration.js",
-    "debug:vscode": "node example/vscode-debug.js"
+    "debug:vscode": "node example/vscode-debug.js",
+    "fix:tsconfig": "node fix-tsconfig.js"
   },
   "keywords": [
     "eslint",
