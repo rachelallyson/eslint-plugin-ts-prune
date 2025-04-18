@@ -8,6 +8,7 @@ interface RuleOptions {
   tsConfigPath?: string;
   ignoreUsedInModule?: boolean;
   disableInternalScanner?: boolean;
+  disableVscodeAstFallback?: boolean;
 }
 
 // Disable debug output in production
@@ -51,6 +52,10 @@ const rule: Rule.RuleModule = {
           disableInternalScanner: {
             type: 'boolean',
             description: 'Disable the internal fallback scanner and only use ts-prune. Not recommended for VSCode integration.'
+          },
+          disableVscodeAstFallback: {
+            type: 'boolean',
+            description: 'Disable the VSCode-specific AST fallback detection. Use with disableInternalScanner to prevent all unused export checks.'
           }
         },
         additionalProperties: false
@@ -122,7 +127,7 @@ const rule: Rule.RuleModule = {
 
           // If running inside VSCode and ts-prune didn't find anything,
           // use our AST-based export detection as a fallback
-          if (unusedExports.length === 0 && process.env.VSCODE_PID) {
+          if (unusedExports.length === 0 && process.env.VSCODE_PID && !options.disableVscodeAstFallback) {
             if (DEBUG) log('Using AST-based fallback detection for VSCode');
             const exports = getExports(node);
             if (DEBUG) log(`Found ${exports.length} exports via AST`);
