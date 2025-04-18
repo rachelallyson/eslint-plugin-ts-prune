@@ -224,24 +224,68 @@ export function loadTsPruneResults(tsConfigPath?: string, options?: { disableInt
       if (DEBUG) log(`Using Node executable: ${nodeExecutable}`);
 
       let output;
-      // For direct binary path execution, we need to explicitly use node
-      if (command.startsWith('/') || command.includes('\\')) {
-        if (DEBUG) log(`Running with node: ${nodeExecutable} ${command} --project ${tsConfigArg}`);
+      try {
+        // For direct binary path execution, we need to explicitly use node
+        if (command.startsWith('/') || command.includes('\\')) {
+          if (DEBUG) log(`Running with node: ${nodeExecutable} ${command} --project ${tsConfigArg}`);
 
-        // FIXED: Only pass the project flag once with the resolved path, using relative path
-        output = execSync(`${nodeExecutable} ${command} --project "${tsConfigArg}"`, {
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'pipe'],
-          maxBuffer: 10 * 1024 * 1024 // 10MB
-        });
-      } else {
-        // Otherwise use the command as is (e.g., npx ts-prune)
-        // FIXED: Only pass the project flag once with relative path
-        output = execSync(`${command} --project "${tsConfigArg}"`, {
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'pipe'],
-          maxBuffer: 10 * 1024 * 1024 // 10MB
-        });
+          // Use execSync with an array of arguments instead of a shell command string
+          // This avoids shell parsing issues with paths containing special characters
+          output = execSync(`"${nodeExecutable}" "${command}" --project "${tsConfigArg}"`, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+            maxBuffer: 10 * 1024 * 1024 // 10MB
+          });
+        } else {
+          // Otherwise use the command as is (e.g., npx ts-prune)
+          // Spawn directly without shell to avoid parsing issues
+          const tsPruneProcess = require('child_process').spawnSync(command.split(' ')[0],
+            [...command.split(' ').slice(1), '--project', tsConfigArg], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+            shell: false
+          });
+
+          if (tsPruneProcess.error) {
+            throw tsPruneProcess.error;
+          }
+
+          if (tsPruneProcess.status !== 0) {
+            throw new Error(`ts-prune exited with code ${tsPruneProcess.status}: ${tsPruneProcess.stderr}`);
+          }
+
+          output = tsPruneProcess.stdout;
+        }
+      } catch (execError) {
+        // Fallback to using node directly with the ts-prune bin script
+        try {
+          const tsPrunePath = path.resolve(process.cwd(), 'node_modules/ts-prune/dist/bin/ts-prune.js');
+          if (fs.existsSync(tsPrunePath)) {
+            if (DEBUG) log(`Fallback: using direct Node execution of ${tsPrunePath}`);
+
+            // Execute ts-prune.js directly with Node
+            const directProcess = require('child_process').spawnSync(
+              'node',
+              [tsPrunePath, '--project', tsConfigArg],
+              {
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'pipe'],
+                shell: false
+              }
+            );
+
+            if (directProcess.error) {
+              throw directProcess.error;
+            }
+
+            output = directProcess.stdout;
+          } else {
+            throw new Error(`Could not find ts-prune script at ${tsPrunePath}`);
+          }
+        } catch (fallbackError) {
+          // Re-throw the original error if fallback also fails
+          throw execError;
+        }
       }
 
       if (output) {

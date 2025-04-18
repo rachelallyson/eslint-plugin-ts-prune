@@ -35,7 +35,8 @@ export default [
       // ts-prune rules
       'ts-prune/unused-exports': ['error', {
         ignorePatterns: ['**/types/**'],
-        ignoreUsedInModule: true
+        ignoreUsedInModule: true,
+        disableVscodeAstFallback: true
       }],
 
       // Explicitly set rules instead of using recommended preset
