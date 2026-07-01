@@ -1,6 +1,6 @@
 import tsEslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
-import tsPrunePlugin from 'eslint-plugin-ts-prune';
+import tsPrunePlugin from '@rachelallyson/eslint-plugin-ts-prune';
 
 export default [
   {

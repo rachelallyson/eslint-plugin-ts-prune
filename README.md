@@ -1,4 +1,4 @@
-# eslint-plugin-ts-prune
+# @rachelallyson/eslint-plugin-ts-prune
 
 ESLint plugin to detect unused TypeScript exports using ts-prune.
 
@@ -15,20 +15,20 @@ ESLint plugin to detect unused TypeScript exports using ts-prune.
 First, install the plugin and its dependencies:
 
 ```bash
-npm install --save-dev eslint-plugin-ts-prune ts-prune
+npm install --save-dev @rachelallyson/eslint-plugin-ts-prune ts-prune
 # or
-yarn add --dev eslint-plugin-ts-prune ts-prune
+yarn add --dev @rachelallyson/eslint-plugin-ts-prune ts-prune
 # or
-pnpm add -D eslint-plugin-ts-prune ts-prune
+pnpm add -D @rachelallyson/eslint-plugin-ts-prune ts-prune
 ```
 
 ## Requirements
 
 This plugin requires:
 
-- Node.js 14 or higher
-- ESLint 7 or higher
-- TypeScript 4.4 or higher
+- Node.js 18 or higher
+- ESLint 9 or higher
+- TypeScript 5 or higher
 
 ## Troubleshooting
 
@@ -73,53 +73,21 @@ If you were experiencing this issue in previous versions, upgrading to 1.1.15 sh
 
 If you still encounter path-related issues after upgrading, try these solutions:
 
-1. Run the path diagnostics tool: `npx ts-prune-fix-paths`
-2. Use a relative path in your ESLint config: `"tsConfigPath": "./tsconfig.json"`
-3. Enable debug mode to see what's happening: `TS_PRUNE_DEBUG=true npx eslint file.ts`
-4. Use the internal scanner as a fallback: `"disableInternalScanner": false`
+1. Use a relative path in your ESLint config: `"tsConfigPath": "./tsconfig.json"`
+2. Enable debug mode to see what's happening: `TS_PRUNE_DEBUG=true npx eslint file.ts`
+3. Fix common `tsconfig.json` syntax errors: `npx ts-prune-fix-tsconfig`
 
-### Diagnostic Tools (New in v1.x.x)
+### Fixing tsconfig.json issues
 
-This plugin now includes built-in diagnostic tools to help troubleshoot common issues. These tools are available as CLI commands after you install the plugin:
+If ts-prune fails to resolve your project, a malformed `tsconfig.json` (trailing commas, unquoted properties) is a common cause. The plugin ships a helper to fix those:
 
 ```bash
-# Run comprehensive diagnostics
-npx ts-prune-diagnostics
-
-# Fix common tsconfig.json syntax errors (trailing commas, unquoted properties)
 npx ts-prune-fix-tsconfig
-
-# Test path resolution for tsconfig.json
-npx ts-prune-test-paths
-
-# Test direct execution of ts-prune
-npx ts-prune-test-direct
-
-# Fix path duplication issues (solves common "double path" errors)
-npx ts-prune-fix-paths
 ```
 
-These diagnostic tools can help you identify and fix common issues with ts-prune integration, without having to manually debug each component.
+### Getting more accurate results in VSCode
 
-### Direct Path Access Method (New in v1.x.x)
-
-If you want to avoid the AST fallback mechanism and get more accurate results in VSCode, you can configure the plugin to use direct path access to the ts-prune binary:
-
-1. **Set Direct Path in VSCode Settings**
-
-Add the following to your VSCode settings.json:
-
-```json
-"eslint.runtime": "/path/to/node",
-"eslint.nodePath": "/path/to/node",
-"terminal.integrated.env.osx": {
-  "TS_PRUNE_DEBUG": "true"
-}
-```
-
-2. **Disable AST Fallback**
-
-In your ESLint config, disable the internal scanner:
+If you want to avoid the AST fallback mechanism and get more accurate results in VSCode, disable the internal scanner so the plugin relies solely on ts-prune:
 
 ```js
 // eslint.config.js (Flat config)
@@ -134,24 +102,11 @@ export default [
 ];
 ```
 
-3. **Verify Installation**
+You can also point ESLint at an explicit Node runtime in your VSCode `settings.json` if the extension can't find one:
 
-Run the included diagnostic tool to check if ts-prune can be found:
-
-```bash
-# If using npm
-npm run test:ts-prune-path
-
-# Or manually
-node test-ts-prune-path.js
-```
-
-This should output where ts-prune is found and if it can be executed.
-
-4. **Test VSCode Integration**
-
-```bash
-npm run test:vscode
+```json
+"eslint.runtime": "/path/to/node",
+"eslint.nodePath": "/path/to/node"
 ```
 
 **For the best experience:**
@@ -259,6 +214,23 @@ The `ts-prune/unused-exports` rule accepts an options object with the following 
 - `tsConfigPath`: The path to your TypeScript configuration file (default: looks for tsconfig.json in the project root)
 - `ignoreUsedInModule`: When true, ignores exports that are used within their own module
 - `disableInternalScanner`: When true, disables the built-in fallback scanner (not recommended for VSCode integration)
+- `disableVscodeAstFallback`: When true, disables the VSCode-specific AST fallback detection (use with `disableInternalScanner` to turn off all unused-export checks)
+
+### Entry points and library public APIs
+
+The rule ignores the **default** export of entry-point files (`index.ts`/`index.tsx`) and Next.js special files (`page`, `layout`, `route`, `middleware`, etc.). It does **not** automatically ignore *named* exports from those files — for example, `export function main()` in `src/index.ts` is still reported unless something imports it.
+
+This is intentional: a named export nobody imports usually is dead code. But if a file is your library's public API surface (consumed by external packages, so it looks "unused" from inside the repo), exclude it with `ignorePatterns`:
+
+```json
+{
+  "rules": {
+    "ts-prune/unused-exports": ["warn", {
+      "ignorePatterns": ["**/index.ts"]
+    }]
+  }
+}
+```
 
 ## Preset Configurations
 

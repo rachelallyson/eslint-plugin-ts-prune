@@ -13,7 +13,8 @@ export function wrapper() {
   return internallyUsedFunction() + ' via wrapper';
 }
 
-// Completely unused export
+// Used only inside this module (by privateFunction below). ts-prune reports it
+// as "used in module", so with `ignoreUsedInModule: true` it is NOT flagged.
 export const config = {
   apiUrl: 'https://api.example.com',
   timeout: 30000

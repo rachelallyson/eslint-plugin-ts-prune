@@ -1,43 +1,32 @@
 {
-  "name": "@kuzu-media/eslint-plugin-ts-prune",
-  "version": "1.1.17",
+  "name": "@rachelallyson/eslint-plugin-ts-prune",
+  "version": "1.2.0",
   "description": "ESLint plugin to detect unused TypeScript exports using ts-prune",
   "main": "dist/index.js",
   "type": "module",
   "bin": {
     "ts-prune-lint": "dist/bin/cli.js",
-    "ts-prune-fix-tsconfig": "dist/bin/fix-tsconfig.js",
-    "ts-prune-test-paths": "dist/bin/test-paths.js",
-    "ts-prune-test-direct": "dist/bin/test-direct.js",
-    "ts-prune-diagnostics": "dist/bin/diagnostics.js",
-    "ts-prune-fix-paths": "dist/bin/fix-double-paths.js"
+    "ts-prune-fix-tsconfig": "dist/bin/fix-tsconfig.js"
   },
   "files": [
     "dist",
     "examples",
     "README.md",
-    "LICENSE",
-    "bin"
+    "LICENSE"
   ],
   "scripts": {
     "build": "npm run precompile && tsc && npm run postcompile && npm run clean",
     "precompile": "mkdir -p src/bin",
     "postcompile": "mkdir -p dist/bin && cp -f src/bin/*.js dist/bin/ && chmod +x dist/bin/*.js",
     "clean": "rm -f fix-tsconfig.js test-paths.js test-direct-execution.js test-vscode-integration.js || true",
-    "cli": "npm run build",
     "prepublishOnly": "npm run build",
     "lint": "eslint .",
     "find-unused": "node dist/bin/cli.js",
-    "test": "echo \"No tests yet\" && exit 0",
-    "postversion": "git push && git push --tags",
-    "update": "git add .; git commit; npm version patch",
-    "test:ts-prune-path": "node dist/bin/test-paths.js",
-    "test:vscode": "node dist/bin/test-direct.js",
-    "debug:vscode": "node dist/bin/diagnostics.js",
+    "test": "npm run build && node --test test/*.test.js",
+    "test:unit": "node --test test/utils.test.js test/plugin.test.js",
     "fix:tsconfig": "node dist/bin/fix-tsconfig.js",
-    "test:direct": "node dist/bin/test-direct.js",
-    "test:paths": "node dist/bin/test-paths.js",
-    "fix:paths": "node dist/bin/fix-double-paths.js"
+    "postversion": "git push && git push --tags",
+    "update": "git add .; git commit; npm version patch"
   },
   "keywords": [
     "eslint",
@@ -50,19 +39,19 @@
     "dead-code",
     "tree-shaking"
   ],
-  "author": "Your Name <your.email@example.com>",
+  "author": "Rachel Allyson",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kuzu-media/eslint-plugin-ts-prune.git"
+    "url": "git+https://github.com/rachelallyson/eslint-plugin-ts-prune.git"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/kuzu-media/eslint-plugin-ts-prune/issues"
+    "url": "https://github.com/rachelallyson/eslint-plugin-ts-prune/issues"
   },
-  "homepage": "https://github.com/kuzu-media/eslint-plugin-ts-prune#readme",
+  "homepage": "https://github.com/rachelallyson/eslint-plugin-ts-prune#readme",
   "dependencies": {
     "chalk": "^5.4.1",
     "ts-prune": "^0.10.3"
@@ -78,6 +67,6 @@
     "typescript": "^5.8.3"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=18.0.0"
   }
 }

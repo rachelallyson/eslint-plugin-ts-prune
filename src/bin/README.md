@@ -1,47 +1,33 @@
-# Diagnostic Scripts
+# CLI Scripts
 
-This directory contains diagnostic tools for troubleshooting ts-prune integration issues.
+This directory contains the executable scripts shipped as bin commands.
 
 ## Available Scripts
 
-- **cli.js**: Main CLI tool for ts-prune-lint
-- **diagnostics.js**: Comprehensive diagnostic tool that runs all checks
-- **fix-tsconfig.js**: Fixes common syntax issues in tsconfig.json
-- **test-paths.js**: Tests path resolution for tsconfig.json
-- **test-direct.js**: Tests direct execution of ts-prune
-- **fix-double-paths.js**: Diagnoses and helps fix path duplication issues
+- **cli.js** (`ts-prune-lint`): Main CLI tool that runs the unused-export check with formatted output
+- **fix-tsconfig.js** (`ts-prune-fix-tsconfig`): Fixes common syntax issues in `tsconfig.json` (trailing commas, unquoted properties)
 
 ## Usage
 
 These scripts are available as CLI commands after installing the plugin:
 
 ```bash
-# Run comprehensive diagnostics
-npx ts-prune-diagnostics
+# Run the unused-export check
+npx ts-prune-lint
 
 # Fix common tsconfig.json syntax errors
 npx ts-prune-fix-tsconfig
-
-# Test path resolution for tsconfig.json
-npx ts-prune-test-paths
-
-# Test direct execution of ts-prune
-npx ts-prune-test-direct
-
-# Fix path duplication issues
-npx ts-prune-fix-paths
 ```
 
 ## Directory Structure
 
-All diagnostic scripts are located in the `dist/bin` directory of the installed package.
-This ensures they're accessible both when installed globally and locally.
+The scripts are compiled/copied into the `dist/bin` directory of the installed package,
+so they're accessible whether the package is installed globally or locally.
 
 ## Development
 
-When developing new diagnostic tools:
+When adding a new bin command:
 
 1. Create the script in `src/bin`
 2. Add it to the `bin` section in package.json
-3. Add a corresponding npm script to package.json
-4. Update this README with a description of the new tool
+3. Update this README with a description of the new tool
